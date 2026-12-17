@@ -11,3 +11,6 @@ A computer vision traffic monitoring pipeline built with **Ultralytics YOLOv8** 
 Install dependencies:
 ```bash
 pip install ultralytics opencv-python lap
+## Live Demo
+Try **TrafficPulse** directly in your browser on Streamlit Community Cloud:  
+👉 **[trafficpulse-app.streamlit.app](https://trafficpulse-app.streamlit.app/)**
