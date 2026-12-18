@@ -9,7 +9,7 @@ st.set_page_config(page_title="TrafficPulse", layout="wide")
 
 
 def _get_bg_data_uri() -> str | None:
-    """Use a static image if present, otherwise grab a frame from assets/traffic_jambg_mp4.mp4."""
+    """Use a static image if present, otherwise grab a sharper frame from assets/traffic_jambg_mp4.mp4."""
     for candidate in ("assets/traffic_bg.jpg", "assets/traffic_bg.png", "assets/traffic_bg.gif"):
         if os.path.exists(candidate):
             ext = os.path.splitext(candidate)[1].lower().lstrip(".")
@@ -20,11 +20,18 @@ def _get_bg_data_uri() -> str | None:
     mp4_path = "assets/traffic_jambg_mp4.mp4"
     if os.path.exists(mp4_path):
         cap = cv2.VideoCapture(mp4_path)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, 45)
         ok, frame = cap.read()
+        if not ok or frame is None:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            ok, frame = cap.read()
         cap.release()
+
         if ok and frame is not None:
-            frame = cv2.resize(frame, (1280, 720))
-            ok_enc, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
+            h, w = frame.shape[:2]
+            if w > 1600:
+                frame = cv2.resize(frame, (1600, int(h * 1600 / w)))
+            ok_enc, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
             if ok_enc:
                 b64 = base64.b64encode(buf.tobytes()).decode("ascii")
                 return f"data:image/jpeg;base64,{b64}"
@@ -32,33 +39,25 @@ def _get_bg_data_uri() -> str | None:
 
 
 bg_uri = _get_bg_data_uri()
-photo_layer = (
-    f'linear-gradient(180deg, rgba(5, 9, 18, 0.80), rgba(7, 13, 26, 0.93)), url("{bg_uri}"),'
+bg_image_css = (
+    f'linear-gradient(180deg, rgba(5, 9, 18, 0.55), rgba(7, 13, 26, 0.78)), url("{bg_uri}")'
     if bg_uri
-    else "linear-gradient(180deg, rgba(5, 9, 18, 0.92), rgba(7, 13, 26, 0.97)),"
+    else "linear-gradient(180deg, rgba(5, 9, 18, 0.92), rgba(7, 13, 26, 0.97))"
 )
 
 st.markdown(
     f"""
     <style>
-    @keyframes laneScroll {{
-        0% {{ background-position: center, 0 0, 0 0; }}
-        100% {{ background-position: center, 0 240px, 240px 0; }}
-    }}
-
     .stApp {{
-        background-image:
-            {photo_layer}
-            repeating-linear-gradient(0deg, rgba(0, 245, 212, 0.08) 0 2px, transparent 2px 48px),
-            repeating-linear-gradient(90deg, rgba(255, 190, 11, 0.06) 0 2px, transparent 2px 120px);
-        background-size: cover, 100% 240px, 240px 100%;
-        background-repeat: no-repeat, repeat, repeat;
+        background-image: {bg_image_css};
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
         background-attachment: fixed;
-        animation: laneScroll 16s linear infinite;
     }}
 
     [data-testid="stSidebar"] {{
-        background: rgba(9, 15, 28, 0.90) !important;
+        background: rgba(9, 15, 28, 0.88) !important;
         border-right: 1px solid rgba(0, 245, 212, 0.30);
         box-shadow: 4px 0 24px rgba(0, 245, 212, 0.08);
     }}
@@ -72,15 +71,16 @@ st.markdown(
         letter-spacing: 0.4px;
     }}
     .tp-sub {{
-        color: #9bb4d0;
+        color: #b4c8df;
         font-size: 0.98rem;
         margin-bottom: 1.25rem;
     }}
 
     [data-testid="stFileUploaderDropzone"] {{
-        background: rgba(12, 21, 39, 0.82) !important;
-        border: 1px dashed rgba(0, 245, 212, 0.55) !important;
+        background: rgba(12, 21, 39, 0.76) !important;
+        border: 1px dashed rgba(0, 245, 212, 0.65) !important;
         border-radius: 14px !important;
+        backdrop-filter: blur(6px);
     }}
 
     .stButton > button {{
@@ -90,7 +90,7 @@ st.markdown(
         border: none !important;
         border-radius: 10px !important;
         padding: 0.55rem 1.3rem !important;
-        box-shadow: 0 0 16px rgba(0, 245, 212, 0.42);
+        box-shadow: 0 0 16px rgba(0, 245, 212, 0.45);
     }}
 
     .hud-grid {{
@@ -100,16 +100,17 @@ st.markdown(
         margin-top: 10px;
     }}
     .hud-card {{
-        background: rgba(10, 17, 33, 0.88);
-        border: 1px solid rgba(0, 245, 212, 0.25);
+        background: rgba(10, 17, 33, 0.84);
+        border: 1px solid rgba(0, 245, 212, 0.30);
         border-radius: 12px;
         padding: 10px 12px;
+        backdrop-filter: blur(6px);
     }}
     .hud-label {{
         font-size: 0.74rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #8ea9c7;
+        color: #9bb4d0;
     }}
     .hud-value {{
         font-size: 1.35rem;
@@ -117,9 +118,9 @@ st.markdown(
         color: #e9f7ff;
         margin-top: 2px;
     }}
-    .hud-low {{ border-color: rgba(0, 245, 212, 0.65); color: #00f5d4; }}
-    .hud-mod {{ border-color: rgba(255, 190, 11, 0.7); color: #ffbe0b; }}
-    .hud-heavy {{ border-color: rgba(255, 42, 133, 0.75); color: #ff4d94; }}
+    .hud-low {{ border-color: rgba(0, 245, 212, 0.75); color: #00f5d4; }}
+    .hud-mod {{ border-color: rgba(255, 190, 11, 0.80); color: #ffbe0b; }}
+    .hud-heavy {{ border-color: rgba(255, 42, 133, 0.85); color: #ff4d94; }}
     </style>
     <div class="tp-title">TrafficPulse — Live Traffic Monitoring</div>
     <div class="tp-sub">YOLOv8 + OpenCV vehicle detection, tracking, line counting, and congestion alerts</div>
